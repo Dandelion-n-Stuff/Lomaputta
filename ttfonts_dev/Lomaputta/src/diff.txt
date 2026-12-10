@@ -1,0 +1,93 @@
+132c132,133
+< PUSHB_1
+---
+> PUSHB_2
+>  34
+135,136d135
+< PUSHB_1
+<  34
+152c151,152
+< PUSHB_1
+---
+> PUSHB_2
+>  36
+155,156d154
+< PUSHB_1
+<  36
+428,429d425
+< PUSHB_1
+<  1
+574c570
+< PUSHB_1
+---
+> PUSHB_3
+576,577d571
+< RS
+< PUSHB_1
+579,580d572
+< MUL
+< PUSHB_1
+581a574,575
+> RS
+> MUL
+583c577
+< PUSHB_1
+---
+> PUSHB_3
+585,586d578
+< RS
+< PUSHB_1
+588,589d579
+< MUL
+< PUSHB_1
+590a581,582
+> RS
+> MUL
+619,665d610
+< ENDF
+< PUSHB_1
+<  22
+< FDEF
+< PUSHB_1
+<  2
+< CINDEX
+< PUSHB_1
+<  2
+< CINDEX
+< MD[grid]
+< PUSHB_1
+<  3
+< CINDEX
+< PUSHB_1
+<  3
+< MINDEX
+< MD[orig]
+< SUB
+< DUP
+< PUSHB_1
+<  64
+< GT
+< IF
+< POP
+< PUSHW_1
+<  -64
+< PUSHB_1
+<  3
+< SLOOP
+< SHPIX
+< ELSE
+< PUSHW_1
+<  -64
+< LT
+< IF
+< PUSHB_2
+<  64
+<  3
+< SLOOP
+< SHPIX
+< ELSE
+< POP
+< POP
+< POP
+< EIF
+< EIF

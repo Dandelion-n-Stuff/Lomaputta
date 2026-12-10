@@ -1,0 +1,1354 @@
+<html>
+<head>
+<title>TTX Viewer</title>
+<!-- Chant Hare Rama and be happy! //-->
+<script language="JavaScript">
+<!--
+
+var agent = 0
+
+function agent_sw() {
+
+k = navigator.userAgent
+if ( k.indexOf("Opera") != -1 || k.indexOf("Gecko") != -1)
+ agent = 1
+}
+
+var curr_dir = 0
+
+function refresh(set) {
+
+if ( document.form1.glname.options.length != 0 && ttglyph.length != 0) {
+ v = Number(document.form1.glname.value)
+// <<
+ if ( set == "0" && v != 0) {
+  document.form1.glname.selectedIndex = v - 1
+  gv(curr_dir)
+ }
+// >>
+ if ( set == "1" && v != document.form1.glname.options.length - 1) {
+  document.form1.glname.selectedIndex = v + 1
+  gv(curr_dir)
+ }
+// +
+ if ( set == "2") {
+  zoom += 90; gv(curr_dir)
+ }
+// -
+ if ( set == "3") {
+  zoom -= 90; gv(curr_dir)
+ }
+// x/y
+ if ( set == "4" ) {
+  if ( curr_dir == 0) {
+   curr_dir = 1; gv(curr_dir)
+  }
+  else {
+   curr_dir = 0; gv(curr_dir)
+  }
+ }
+// diag.
+ if ( set == "5") {
+  curr_dir = 0; gv(2)
+ }
+// name select
+ if ( set == "6") gv(curr_dir)
+}
+}
+
+function keys(e) {
+
+// [ ]
+if (e==219) refresh(0)
+if (e==221) refresh(1)
+// + -
+if (e==107) refresh(2)
+if (e==109) refresh(3)
+// X Y
+if (e==32) refresh(4)
+}
+
+var xml_doc
+ttglyph = new Array()
+all_names = new Array()
+all_names_num = new Array()
+hmtx_array = new Array()
+fdef_begin = new Array()
+fdef_end = new Array()
+fpgm_array = new Array()
+
+function prs () {
+
+if ( document.form1.file_name.value != "" ) {
+ if ( agent == 0) {
+  xml_doc = new ActiveXObject("Microsoft.XMLDOM")
+  xml_doc.validateOnParse = false
+  xml_doc.resolveExternals = false
+ }
+ if ( agent == 1) {
+  xml_doc = document.implementation.createDocument("","doc",null)
+ }
+ xml_doc.async = false
+ xml_doc.load(document.form1.file_name.value)
+ ttglyph = xml_doc.getElementsByTagName("TTGlyph")
+ if ( ttglyph.length != 0) {
+// new vars and cls
+  component = new Array()
+  contour = new Array()
+  document.form1.glname.options.length = 0
+  all_names.length = 0
+  all_names_num.length = 0
+
+  for ( m = 0; m < ttglyph.length; m++) {
+   component = ttglyph[m].getElementsByTagName("component")
+   contour = ttglyph[m].getElementsByTagName("contour")
+   if ( contour.length != 0) {
+    n1 = ttglyph[m].attributes.getNamedItem("name").value
+    t_push1 = all_names.push(n1)
+    t_push = all_names_num.push(m)
+    if ( all_names.length == 1) gl_opt = new Option (n1, "0")
+    else gl_opt = new Option (n1, (all_names.length-1))
+    document.form1.glname.options[(all_names.length-1)] = gl_opt
+   }
+   if ( component.length != 0) {
+    n1 = ttglyph[m].attributes.getNamedItem("name").value
+    t_push1 = all_names.push(n1)
+    t_push = all_names_num.push(m)
+    if ( all_names.length == 1) gl_opt = new Option ((n1+"*"), "0")
+    else gl_opt = new Option ((n1+"*"), (all_names.length-1))
+    document.form1.glname.options[(all_names.length-1)] = gl_opt
+   }
+  }
+// hmtx
+  hmtx_array.length = 0
+  hmtx = xml_doc.getElementsByTagName("mtx")
+  for ( m = 0; m < hmtx.length; m++) {
+   h1 = hmtx[m].attributes.getNamedItem("width").value
+   t_push = hmtx_array.push(Number(h1))
+  }
+// fpgm
+  fpgm_array.length = 0
+  fdef_begin.length = 0
+  fdef_end.length = 0
+  f0 = xml_doc.getElementsByTagName("fpgm")
+  if ( f0.length != 0) {
+   f1 = f0[0].getElementsByTagName("assembly")
+
+   fpgm_str = ""
+   k = navigator.userAgent
+   if ( k.indexOf("Gecko") != -1) {
+    for ( i = 0; i < f1[0].childNodes.length; i++) {
+     fpgm_str += f1[0].childNodes[i].nodeValue
+    }
+   }
+   else fpgm_str = f1[0].firstChild.nodeValue
+
+   if ( fpgm_str.length != 0 ) {
+    fpgm_array = fpgm_str.split(/\n/)
+// определяем номера функций
+    fpgm_stack = new Array()
+    for ( f = 0; fpgm_array[f] != "      FDEF[ ]" ; f++) {
+     m2 = fpgm_array[f].replace("      ","")
+     m1 = m2.slice (0, 1)
+     t_re = /\d|-/
+// push
+     if ( t_re.test (m1) == true) {
+      fpgm_stack_add = m2.split (" ")
+      fpgm_stack_add1 = fpgm_stack
+      fpgm_stack = fpgm_stack_add1.concat ( fpgm_stack_add)
+     }
+    }
+// начала и конец функций
+    for ( f = 0; f < fpgm_array.length ; f++) {
+     if ( fpgm_array[f] == "      FDEF[ ]") {
+      fdef_num = Number(fpgm_stack.pop())
+      fdef_begin[fdef_num] = f + 1
+     }
+     if ( fpgm_array[f] == "      ENDF[ ]") fdef_end[fdef_num] = f
+    }
+   }
+  }
+  gv(curr_dir)
+ }
+}
+}
+
+
+var zoom = 0
+var glyph_name = ""
+
+function gv (output) {
+
+// выбираем Glyph на основе glname
+v = Number(document.form1.glname.value)
+v1 = all_names_num[v]
+
+
+////////////////////////////////////
+// Contours
+////////////////////////////////////
+
+point_x = new Array ()
+point_y = new Array ()
+point_z = new Array ()
+start_p = new Array ()
+end_p = new Array ()
+
+// создаем массив координат точек
+gl_cont = ttglyph[v1].getElementsByTagName("contour")
+gl_comp = ttglyph[v1].getElementsByTagName("component")
+pt_num = 0
+if ( gl_cont.length != 0) {
+ for ( m1 = 0; m1 < gl_cont.length; m1++) {
+  gl_pt = gl_cont[m1].getElementsByTagName("pt")
+  for ( m = 0; m < gl_pt.length; m++) {
+   t_push = point_x.push(Number(gl_pt[m].attributes.getNamedItem("x").value))
+   t_push = point_y.push(-Number(gl_pt[m].attributes.getNamedItem("y").value))
+   t_push = point_z.push(Number(gl_pt[m].attributes.getNamedItem("on").value))
+   if ( m == 0) t_push = start_p.push(pt_num)
+   if ( m == gl_pt.length - 1) t_push = end_p.push(pt_num)
+   pt_num += 1
+  }
+ }
+}
+compo_names = ""
+if ( gl_comp.length != 0) {
+ for ( m2=0 ; m2 < gl_comp.length; m2++) {
+  gl_n = gl_comp[m2].attributes.getNamedItem("glyphName").value
+  off_x = Number(gl_comp[m2].attributes.getNamedItem("x").value)
+  off_y = -Number(gl_comp[m2].attributes.getNamedItem("y").value)
+  compo_names += "  " + gl_n
+  for ( d=0 ; d < all_names.length; d++) {
+   if ( gl_n == all_names[d]) {
+    gl_cont1 = ttglyph[all_names_num[d]].getElementsByTagName("contour")
+    for ( m1=0 ; m1 < gl_cont1.length; m1++) {
+     gl_pt = gl_cont1[m1].getElementsByTagName("pt")
+     for ( m=0 ; m < gl_pt.length; m++) {
+      t_push = point_x.push(Number(gl_pt[m].attributes.getNamedItem("x").value)+off_x)
+      t_push = point_y.push(-Number(gl_pt[m].attributes.getNamedItem("y").value)+off_y)
+      t_push = point_z.push(Number(gl_pt[m].attributes.getNamedItem("on").value))
+      if ( m == 0) t_push = start_p.push(pt_num)
+      if ( m == gl_pt.length - 1) t_push = end_p.push(pt_num)
+      pt_num += 1
+     }
+    }
+   }
+  }
+ }
+}
+
+///////////////////////////////
+// Demensions
+///////////////////////////////
+
+glyph_name = ttglyph[v1].attributes.getNamedItem("name").value
+xmin = Number(ttglyph[v1].attributes.getNamedItem("xMin").value)
+xmax = Number(ttglyph[v1].attributes.getNamedItem("xMax").value)
+ymin = - Number(ttglyph[v1].attributes.getNamedItem("yMax").value)
+ymax = - Number(ttglyph[v1].attributes.getNamedItem("yMin").value)
+aw = hmtx_array[v1]
+
+// svg_xmin
+if ( xmin >= 0) svg_xmin = - 50
+else svg_xmin = xmin - 50
+// svg_xmax
+if ( aw >= xmax) svg_xmax = aw + 50
+if ( aw < xmax) svg_xmax = xmax + 50
+// svg_ymin
+if ( ymin >= 0) svg_ymin = - 50
+else svg_ymin = ymin - 50
+// svg_ymax
+if ( ymax <= 0) svg_ymax = 50
+else svg_ymax = ymax + 50
+// определяем width, height, начало координат
+svg_width = svg_xmax - svg_xmin + 100
+svg_height = svg_ymax - svg_ymin + 100
+coord_x = - svg_xmin
+coord_y = - svg_ymin
+
+// background yellow BOX
+box_xmin = svg_xmin - 20
+box_xmax = svg_xmax + 20
+box_ymin = svg_ymin - 20
+box_ymax = svg_ymax + 20
+box_width = box_xmax - box_xmin
+box_height = box_ymax - box_ymin
+// SVG window
+win_height = Math.round((svg_height+zoom)/4)
+if ( win_height < 0) win_height = 100
+win_width = Math.round(win_height * svg_width / svg_height)
+
+// output windows
+dir = ""
+if ( output == "0" ) dir = "x-dir."
+if ( output == "1" ) dir = "y-dir."
+if ( output == "2") dir = "diagonal-dir."
+
+// head, Opera: svg_main, defs, g_trans, bg
+if ( agent == 1) {
+
+// body
+ Inline = "<html xmlns=\"http://www.w3.org/1999/xhtml\">\n<body bgcolor=\"#dddddd\" >\n<div id=\"j1\"></div>\n</body></html>"
+ parent.r1.document.write(Inline)
+ parent.r1.document.close()
+ parent.document.title = " Glyph \'" + glyph_name + "\' " + dir
+
+// root
+ svgns = "http://www.w3.org/2000/svg"
+ svg_main = document.createElementNS(svgns, "svg")
+ svg_main.setAttribute("xmlns", svgns)
+ svg_main.setAttribute("width", win_width)
+ svg_main.setAttribute("height", win_height)
+ m = "0 0 " + svg_width + " " + svg_height
+ svg_main.setAttribute("viewBox", m)
+ j = parent.r1.document.getElementById("j1")
+ j.appendChild(svg_main)
+
+// g_trans
+ g_trans = document.createElementNS(svgns, "g")
+ m = "translate("+ coord_x + "," + coord_y + ")"
+ g_trans.setAttribute("transform", m)
+ svg_main.appendChild(g_trans)
+
+// defs
+ def = document.createElementNS(svgns, "defs")
+ g_trans.appendChild(def)
+
+ colors1 = new Array ("red", "grey", "blue", "green", "darkmagenta", "chocolate")
+ for ( i in colors1) {
+  ax1 = document.createElementNS(svgns, "marker")
+  ax1.setAttribute("id", colors1[i] + "tri")
+  ax1.setAttribute("refX", "6")
+  ax1.setAttribute("refY", "2")
+  ax1.setAttribute("markerUnits", "strokeWidth")
+  ax1.setAttribute("markerWidth", "7")
+  ax1.setAttribute("markerHeight", "6")
+  ax1.setAttribute("orient", "auto")
+  def.appendChild(ax1)
+
+  ax2 = document.createElementNS(svgns, "path")
+  ax2.setAttribute("stroke", colors1[i])
+  ax2.setAttribute("stroke-linecap", "round")
+  ax2.setAttribute("fill", colors1[i])
+  ax2.setAttribute("stroke-width", "0.9")
+  ax2.setAttribute("d", "M0,1 L4,2 L0,3 z")
+  ax1.appendChild(ax2)
+ }
+
+// bg
+ ax1 = document.createElementNS(svgns, "rect")
+ ax1.setAttribute("x", box_xmin)
+ ax1.setAttribute("y", box_ymin)
+ ax1.setAttribute("width", box_width)
+ ax1.setAttribute("height", box_height)
+ ax1.setAttribute("fill", "seashell")
+ g_trans.appendChild(ax1)
+
+// axeses
+ ax1 = document.createElementNS(svgns, "line")
+ ax1.setAttribute("x1", box_xmin)
+ ax1.setAttribute("y1", "0")
+ ax1.setAttribute("x2", box_xmax)
+ ax1.setAttribute("y2", "0")
+ ax1.setAttribute("stroke", "darkgrey")
+ ax1.setAttribute("stroke-width", "10")
+ ax1.setAttribute("shape-rendering", "crispEdges")
+ g_trans.appendChild(ax1)
+
+ ax1 = document.createElementNS(svgns, "line")
+ ax1.setAttribute("x1", "0")
+ ax1.setAttribute("y1", box_ymax)
+ ax1.setAttribute("x2", "0")
+ ax1.setAttribute("y2", box_ymin)
+ ax1.setAttribute("stroke", "darkgrey")
+ ax1.setAttribute("stroke-width", "10")
+ ax1.setAttribute("shape-rendering", "crispEdges")
+ g_trans.appendChild(ax1)
+
+ ax1 = document.createElementNS(svgns, "line")
+ ax1.setAttribute("x1", aw)
+ ax1.setAttribute("y1", box_ymax)
+ ax1.setAttribute("x2", aw)
+ ax1.setAttribute("y2", box_ymin)
+ ax1.setAttribute("stroke", "darkgrey")
+ ax1.setAttribute("stroke-width", "6")
+ ax1.setAttribute("shape-rendering", "crispEdges")
+ g_trans.appendChild(ax1)
+}
+
+
+////////////////
+// Contours
+////////////////
+s = 0 // номер контура
+contours = ""
+single_p = ""
+
+for ( m = 0; m < point_x.length ; m++) {
+// выделение коорд. текущей точки
+ c_x = point_x[m]
+ c_y = point_y[m]
+ c_z = point_z[m]
+// выделение коорд. предыдущей точки
+ c_x_pre = point_x[m-1]
+ c_y_pre = point_y[m-1]
+ c_z_pre = point_z[m-1]
+// выделение коорд. последущей точки
+ c_x_post = point_x[m+1]
+ c_y_post = point_y[m+1]
+ c_z_post = point_z[m+1]
+// I. точка в начале, но не одна
+ if ( m == start_p[s] && m != end_p[s] ) {
+  contours += " M" + c_x + "," + c_y + " ";
+ }
+// II. точка в середине
+ if ( m != start_p[s] && m != end_p[s] ) {
+// a. кривая точка и далее кривая
+  if ( c_z == 0 && c_z_post == 0) {
+   c_x_mid = - (c_x - c_x_post) / 2 + c_x
+   c_y_mid = - (c_y - c_y_post) / 2 + c_y
+
+   contours += "Q" + c_x + "," + c_y + " " + c_x_mid + "," + c_y_mid + " ";
+  }
+// b. кривая и далее прямая
+  if ( c_z == 0 && c_z_post == 1) {
+   contours += "Q" + c_x + "," + c_y + " " + c_x_post + "," + c_y_post + " ";
+  }
+// c. прямая и перед кривая
+// d. прямая и перед прямая
+  if ( c_z == 1 && c_z_pre == 1) {
+   contours += "L" + c_x + "," + c_y + " ";
+  }
+ }
+// III. точка в конце
+ if ( m != start_p[s] && m == end_p[s] ) {
+// a. кривая  (и после прямая)
+  if ( c_z == 0) {
+   start_num = start_p[s]
+   contours += "Q" + c_x + "," + c_y + " " + point_x[start_num] + "," + point_y[start_num] + " z ";
+  }
+// b. прямая и перед кривая
+  if ( c_z == 1 && c_z_pre == 0) contours += "z ";
+// c. прямая и перед прямая
+  if ( c_z == 1 && c_z_pre == 1) {
+   contours += "L" + c_x + "," + c_y + " z ";
+  }
+  s += 1
+ }
+// IV. точка одна
+ if ( m == start_p[s] && m == end_p[s] ) {
+  if ( agent == 0) {
+   single_p += "   <isvg:circle cx=\"" + c_x + "\" cy=\"" + c_y + "\" fill=\"black\" r=\"20\" />\n"
+  }
+  else {
+   ax1 = document.createElementNS(svgns, "circle")
+   ax1.setAttribute("cx", c_x)
+   ax1.setAttribute("cy", c_y)
+   ax1.setAttribute("fill", "black")
+   ax1.setAttribute("r", "20")
+   g_trans.appendChild(ax1)
+  }
+  s += 1
+ }
+}
+
+// собираем контуры для SVG
+if ( agent == 0) {
+ contours = "<!-- Glyph contours -->\n  <isvg:path fill=\"rgb(40,40,50)\" fill-rule=\"nonzero\" d=\"" + contours + "\" />\n" + single_p
+}
+else {
+ ax1 = document.createElementNS(svgns, "path")
+ ax1.setAttribute("fill-rule", "nonzero")
+ ax1.setAttribute("d", contours)
+ ax1.setAttribute("fill", "rgb(40,40,50)")
+ g_trans.appendChild(ax1)
+}
+
+////////////////////////////////////
+// Hints Interpreting
+////////////////////////////////////
+
+// добавляем две фиктивных точки
+t_push = point_x.push (0,aw)
+t_push = point_y.push (0,0)
+t_push = point_z.push (1,1)
+
+// перебор строк с конструкциями
+go = 1
+stack = new Array()
+free_vector = "1"
+proj_vector = "1"
+rp0 = 0
+rp1 = 0
+rp2 = 0
+zp0 = "1"
+zp1 = "1"
+zp2 = "1"
+round_st = "RTG"
+loop = 1
+new_instr = ""
+if_level = 0
+jmp_counter = 1
+push_c = 0
+by = 2
+
+glyph_str = ""
+f1 = ttglyph[v1].getElementsByTagName("assembly")
+if ( f1.length != 0) {
+
+if ( f1[0].firstChild != null ) {
+k = navigator.userAgent
+if ( k.indexOf("Gecko") != -1) {
+ for ( i = 0; i < f1[0].childNodes.length; i++) {
+  glyph_str += f1[0].childNodes[i].nodeValue
+ }
+}
+else glyph_str = f1[0].firstChild.nodeValue
+}
+
+glyph_array = glyph_str.split(/\n/)
+for ( w = 0; w < glyph_array.length; w++) {
+// if
+ if ( jmp_counter == 1) {
+  if ( glyph_array[w] == "      IF[ ]" || glyph_array[w] == "          IF[ ]") {
+   if ( if_level == 0) t_pop = stack.pop()
+   if_level += 1
+   go = 0
+  }
+  if ( glyph_array[w] == "      ELSE[ ]" && if_level==1 || glyph_array[w] == "          ELSE[ ]" && if_level==1 ) {
+   if_level -= 1;
+   if ( if_level == 0) go = 1;
+  }
+  if ( glyph_array[w] == "      EIF[ ]" && if_level > 0 || glyph_array[w] == "          EIF[ ]" && if_level > 0 ) {
+   if_level -= 1;
+   if ( if_level == 0) go = 1;
+  }
+ }
+
+// начало интерпритации инструкций
+ if ( go == 1) {
+  t5 = glyph_array[w].replace("      ",""); // fdef выравнивание
+  t4 = t5.replace("    ","");
+  t3 = t4.slice(0, 1);
+  t2 = t4.indexOf("[");
+//  t1 = t4.slice(t2+1, t2+2)
+//  t0 = t4.slice(t2+1, t2+2)
+  t1 = t4.charAt(t2+1) // rp set
+  t0 = t4.charAt(t2+1) // min dist
+  t = t4.slice(0, t2);
+  t_re = /\d|-/;
+  t_opt = "";
+
+// testing alerts
+//if ( v1!=0) {
+// alert("glyph_array = " + glyph_array)
+// alert("t = " + t + "\n\nstack = " + stack +"\nrp0="+rp0)
+//}
+
+// jumping
+ if ( jmp_counter != 1) {
+  if ( t == "PUSHB" || t == "PUSHW" || t == "NPUSHB" || t == "NPUSHW" || push_c == 1) {
+   if ( t == "PUSHB") {
+    jmp_counter -= 1
+    by = 1 ; push_c = 1;
+   }
+   if ( t == "PUSHW") {
+    jmp_counter -= 1
+    by = 2 ; push_c = 1;
+   }
+   if ( t == "NPUSHB" ) {
+    jmp_counter -= 2
+    by = 1 ; push_c = 1;
+   }
+   if ( t == "NPUSHW" ) {
+    jmp_counter -= 2
+    by = 2 ; push_c = 1;
+   }
+   if ( t_re.test (t3) == true ) {
+    j_array = t4.split (" ")
+    jmp_counter -= j_array.length * by
+   }
+   k2 = glyph_array[w+1].replace("      ","")
+   k1 = k2.replace("    ","")
+   k = k1.slice (0, 1)
+   k_re = /\d|-/
+   if ( k_re.test (k) == false && push_c == 1) push_c = 0
+  }
+  else {
+   jmp_counter -= 1
+  }
+  t = ""; t3 = ""
+ }
+// push
+  if ( t_re.test (t3) == true) {
+   stack_add = t4.split (" ");
+   for ( w1 = 0; w1 < stack_add.length; w1++) {
+    stack_add[w1] = Number(stack_add[w1]);
+   }
+   stack = stack.concat (stack_add);
+  }
+// storage
+  if ( t == "RS" ) {
+   t_pop = stack.pop();
+   t_push = stack.push(0);
+  }
+  if ( t == "WS" ) {
+   ws_value = stack.pop();
+   ws_loc = stack.pop()
+  }
+// cvt
+  if ( t == "WCVTP") {
+   t_pop = stack.pop();
+   t_pop1 = stack.pop();
+  }
+  if ( t == "WCVTF") {
+   t_pop = stack.pop()
+   t_pop1 = stack.pop();
+  }
+  if ( t == "RCVT") {
+   t_pop = stack.pop()
+   t_push = stack.push(100)
+  }
+// freedom & proj. vectors
+  if ( t == "SVTCA") {
+   free_vector = t1;
+   proj_vector = free_vector;
+  }
+  if ( t == "SPVTCA") proj_vector = t1;
+  if ( t == "SFVTCA") free_vector = t1;
+  if ( t == "SPVTL") {
+   proj_vector = "2";
+   t_pop = stack.pop();
+   t_pop = stack.pop();
+  }
+  if ( t == "SFVTL") {
+   free_vector = "2";
+   t_pop = stack.pop();
+   t_pop = stack.pop();
+  }
+  if ( t == "SFVTPV") free_vector = proj_vector;
+  if ( t == "SDPVTL" ) {
+   dual_proj_vector = t1;
+   t_pop = stack.pop();
+   t_pop = stack.pop();
+   proj_vector = "2";
+  }
+  if ( t == "SPVFS") {
+   t_pop = stack.pop();
+   t_pop1 = stack.pop();
+   if ( t_pop == 1 && t_pop == 0 ) proj_vector = "1";
+   if ( t_pop == 0 && t_pop == 1 ) proj_vector = "0";
+   if ( t_pop == 1 && t_pop == 0 || t_pop == 0 && t_pop == 1) proj_vector = "2";
+  }
+  if ( t == "SFVFS") {
+   t_pop = stack.pop();
+   t_pop1 = stack.pop();
+   if ( t_pop == 1 && t_pop == 0 ) free_vector = "1";
+   if ( t_pop == 0 && t_pop == 1 ) free_vector = "0";
+   if ( t_pop == 1 && t_pop == 0 || t_pop == 0 && t_pop == 1) free_vector = "2";
+  }
+  if ( t == "GPV") {
+   if ( proj_vector == "1") t_push = stack.push(1,0);
+   if ( proj_vector == "0") t_push = stack.push(0,1);
+   if ( proj_vector == "2") t_push = stack.push(1,2);
+  }
+  if ( t == "GFV") {
+   if ( free_vector == "1") t_push = stack.push(1,0);
+   if ( free_vector == "0") t_push = stack.push(0,1);
+   if ( free_vector == "2") t_push = stack.push(1,2);
+  }
+// reference points
+  if ( t == "SRP0") rp0 = stack.pop()
+  if ( t == "SRP1") rp1 = stack.pop()
+  if ( t == "SRP2") rp2 = stack.pop()
+// zone pointers
+  if ( t == "SZP0") zp0 = stack.pop()
+  if ( t == "SZP1") zp1 = stack.pop()
+  if ( t == "SZP2") zp2 = stack.pop()
+  if ( t == "SZPS") {
+   zp0 = stack.pop();
+   zp1 = zp0;
+   zp2 = zp0;
+  }
+// rounding state
+  if ( t == "RTHG" || t == "RTG" || t == "RTDG" || t == "RDTG" || t == "RUTG" || t == "ROFF") {
+   round_st = t;
+  }
+  if ( t == "SROUND") {
+   round_st = "SROUND";
+   t_pop = stack.pop();
+  }
+  if ( t == "S45ROUND") {
+   round_st = "S45ROUND";
+   t_pop = stack.pop();
+  }
+// loop
+  if ( t == "SLOOP") loop = stack.pop()
+// settings
+  if ( t == "SMD" || t == "SCANCTRL" || t == "SCANTYPE" || t == "SCVTCI" || t == "SSWCI" || t == "SSW" || t == "SANGW" || t == "SDB" || t == "SDS" ) {
+   t_pop = stack.pop();
+  }
+// r & w data
+  if ( t == "GC" ) {
+   t_pop = stack.pop();
+   t_push = stack.push(20);
+  }
+  if ( t == "SCFS" ) {
+   t_pop = stack.pop();
+   t_pop = stack.pop();
+  }
+  if ( t == "MD" ) {
+   t_pop = stack.pop();
+   t_pop = stack.pop();
+   t_push = stack.push(20);
+  }
+  if ( t == "MPPEM" || t == "MPS" ) t_push = stack.push(10)
+//
+// вторая часть инструкций (с точками и прямыми)
+//
+
+// flip
+  if ( t == "FLIPPT" ) {
+   for ( q = 1; q <= loop; q++) t_pop = stack.pop();
+   loop = 1
+  }
+  if ( t == "FLIPRGON" || t == "FLIPRGOFF" ) {
+   t_pop = stack.pop();
+   t_pop = stack.pop();
+  }
+// shifts
+// сдвиг простой (green line)
+  if ( t == "SHP" ) {
+   if ( t1 == "0") sour_num = rp2
+   if ( t1 == "1") sour_num = rp1
+   for ( q = 1; q <= loop; q++) {
+    sour_x = point_x[sour_num];
+    sour_y = point_y[sour_num];
+    tar_num = stack.pop();
+    tar_x = point_x[tar_num];
+    tar_y = point_y[tar_num];
+
+    q_x = Math.abs(sour_x - tar_x)
+    q_y = Math.abs(sour_y - tar_y)
+    mid_x = sour_x - (sour_x - tar_x) / 2
+    mid_y = sour_y - (sour_y - tar_y) / 2
+
+    if ( q_y > 400 || q_x > 400 ) {
+     q_k = 1
+     if ( (tar_num + sour_num) % 2 == 0) q_k = - 1
+     mid_x += Math.round(q_y/18) * q_k
+     mid_y -= Math.round(q_x/18) * q_k
+    }
+
+    if ( agent == 0) {
+     instruct = "   <isvg:path fill=\"none\" stroke=\"green\" stroke-width=\"12\" stroke-linecap=\"round\" marker-end=\"url(#greentri)\" d=\"M" + sour_x + "," + sour_y + " Q" + mid_x + "," + mid_y + " " + tar_x + "," + tar_y + "\" />\n"
+    }
+    else {
+     ax1 = document.createElementNS(svgns, "line")
+     ax1.setAttribute("x1", sour_x)
+     ax1.setAttribute("y1", sour_y)
+     ax1.setAttribute("x2", tar_x)
+     ax1.setAttribute("y2", tar_y)
+     ax1.setAttribute("stroke", "green")
+     ax1.setAttribute("stroke-width", "12")
+     ax1.setAttribute("stroke-linecap", "round")
+     ax1.setAttribute("marker-end", "url(#greentri)")
+    }
+
+    if ( free_vector == "1" && proj_vector == "1" && output == "0" || free_vector == "0" && proj_vector == "0" && output == "1" || free_vector != "0" && free_vector != "1" && output == "2" || proj_vector != "0" && proj_vector != "1" && output == "2") {
+     if ( agent == 1) g_trans.appendChild(ax1)
+     else new_instr += instruct
+    }
+   }
+   loop = 1
+  }
+// сдвиг контура
+  if ( t == "SHC" ) t_pop = stack.pop()
+// сдвиг зоны
+  if ( t == "SHZ") t_pop = stack.pop();
+// сдвиг точки (green circle)
+  if ( t == "SHPIX") {
+   t_pop = stack.pop()   
+   for ( q = 1; q <= loop; q++) {
+    tar_num = stack.pop();
+    tar_x = point_x[tar_num];
+    tar_y = point_y[tar_num];
+
+    if ( agent == 0) {
+     instruct = "   <isvg:circle cx=\"" + tar_x + "\" cy=\"" + tar_y + "\" fill=\"green\" r=\"25\" />\n";
+    }
+    else {
+     ax1 = document.createElementNS(svgns, "circle")
+     ax1.setAttribute("cx", tar_x)
+     ax1.setAttribute("cy", tar_y)
+     ax1.setAttribute("fill", "green")
+     ax1.setAttribute("r", "25")
+    }
+
+    if ( free_vector == "1" && proj_vector == "1" && output == "0" || free_vector == "0" && proj_vector == "0" && output == "1" || free_vector != "0" && free_vector != "1" && output == "2" || proj_vector != "0" && proj_vector != "1" && output == "2") {
+     if ( agent == 1) g_trans.appendChild(ax1)
+     else new_instr += instruct
+    }
+   }
+   loop = 1
+  }
+// двинуть из стека
+  if ( t == "MSIRP") {
+   t_pop = stack.pop();
+   t_pop = stack.pop();
+   rp1 = rp0; rp2 = t_pop
+   if ( t1 == "1") rp0 = t_pop;
+  }
+// выравнить (blue circle)
+  if ( t == "MDAP") {
+   tar_num = stack.pop();
+   tar_x = point_x[tar_num];
+   tar_y = point_y[tar_num];
+   if ( round_st == "RTG") i_color = "blue";
+   else i_color = "slateblue";
+   if ( round_st == "RUTG") t_opt = ",up";
+   if ( round_st == "RDTG") t_opt = ",down";
+   else t_opt = "";
+
+   if ( agent == 0) {
+    instruct = "   <isvg:circle cx=\"" + tar_x + "\" cy=\"" + tar_y + "\" fill=\"" + i_color + "\" r=\"25\" />\n";
+   }
+   else {
+    ax1 = document.createElementNS(svgns, "circle")
+    ax1.setAttribute("cx", tar_x)
+    ax1.setAttribute("cy", tar_y)
+    ax1.setAttribute("fill", i_color)
+    ax1.setAttribute("r", "25")
+   }
+
+   if ( free_vector == "1" && proj_vector == "1" && output == "0" || free_vector == "0" && proj_vector == "0" && output == "1" || free_vector != "0" && free_vector != "1" && output == "2" || proj_vector != "0" && proj_vector != "1" && output == "2") {
+    if ( agent == 1) g_trans.appendChild(ax1)
+    else new_instr += instruct
+   }
+   rp0 = tar_num; rp1 = tar_num;
+  }
+
+// выравнить по таблице (red circle)
+  if ( t == "MIAP") {
+   t_pop = stack.pop();
+   tar_num = stack.pop();
+   tar_x = point_x[tar_num];
+   tar_y = point_y[tar_num];
+
+   if ( agent == 0) {
+    instruct = "   <isvg:circle cx=\"" + tar_x + "\" cy=\"" + tar_y + "\" fill=\"red\" r=\"25\" />\n   <isvg:text x=\"" + tar_x + "\" y=\"" + tar_y +"\" font-family=\"Arial\" font-size=\"50\" fill=\"lightslategrey\" >&#160;&#160;" + t_pop + "</isvg:text>\n";
+   }
+   else {
+    ax1 = document.createElementNS(svgns, "circle")
+    ax1.setAttribute("cx", tar_x)
+    ax1.setAttribute("cy", tar_y)
+    ax1.setAttribute("fill", "red")
+    ax1.setAttribute("r", "25")
+
+    ax2 = document.createElementNS(svgns, "text")
+    ax2.setAttribute("x", tar_x+30)
+    ax2.setAttribute("y", tar_y+30)
+    ax2.setAttribute("font-family", "Arial")
+    ax2.setAttribute("font-size", "45")
+    ax2.setAttribute("fill", "lightslategrey")
+    t10 = document.createTextNode(t_pop)
+    ax2.appendChild(t10)
+   }
+
+   if ( free_vector == "1" && proj_vector == "1" && output == "0" || free_vector == "0" && proj_vector == "0" && output == "1" || free_vector != "0" && free_vector != "1" && output == "2" || proj_vector != "0" && proj_vector != "1" && output == "2") {
+    if ( agent == 1) {
+     g_trans.appendChild(ax1)
+     g_trans.appendChild(ax2)
+    }
+    else new_instr += instruct
+   }
+   rp0 = tar_num; rp1 = tar_num;
+  }
+
+// двинуть (blue line)
+  if ( t == "MDRP") {
+   sour_num = rp0;
+   sour_x = point_x[sour_num];
+   sour_y = point_y[sour_num];
+   tar_num = stack.pop();
+   tar_x = point_x[tar_num];
+   tar_y = point_y[tar_num];
+   if ( t0 == "1") i_color = "url(#bluetri)";
+   else {
+    i_color = "url(#greytri)";
+    t_opt = ",nmd";
+   }
+
+   q_x = Math.abs(sour_x - tar_x)
+   q_y = Math.abs(sour_y - tar_y)
+   mid_x = sour_x - (sour_x - tar_x) / 2
+   mid_y = sour_y - (sour_y - tar_y) / 2
+
+   if ( q_y > 400 || q_x > 400 ) {
+    q_k = 1
+    if ( (tar_num + sour_num) % 2 == 0) q_k = - 1
+    mid_x += Math.round(q_y/18) * q_k
+    mid_y -= Math.round(q_x/18) * q_k
+   }
+
+   if ( agent == 0) {
+    instruct = "   <isvg:path fill=\"none\" stroke=\"blue\" stroke-width=\"12\" stroke-linecap=\"round\" marker-end=\"" + i_color + "\" d=\"M" + sour_x + "," + sour_y + " Q" + mid_x + "," + mid_y + " " + tar_x + "," + tar_y + "\" />\n"
+   }
+   else {
+    ax1 = document.createElementNS(svgns, "line")
+    ax1.setAttribute("x1", sour_x)
+    ax1.setAttribute("y1", sour_y)
+    ax1.setAttribute("x2", tar_x)
+    ax1.setAttribute("y2", tar_y)
+    ax1.setAttribute("stroke", "blue")
+    ax1.setAttribute("stroke-width", "12")
+    ax1.setAttribute("stroke-linecap", "round")
+    ax1.setAttribute("marker-end", i_color)
+   }
+
+   if ( free_vector == "1" && proj_vector == "1" && output == "0" || free_vector == "0" && proj_vector == "0" && output == "1" || free_vector != "0" && free_vector != "1" && output == "2" || proj_vector != "0" && proj_vector != "1" && output == "2") {
+    if ( agent == 1) g_trans.appendChild(ax1)
+    else new_instr += instruct
+   }
+   rp1 = rp0; rp2 = tar_num;
+   if ( t1 == "1") rp0 = tar_num;
+  }
+// двинуть из таблицы (red line)
+  if ( t == "MIRP") {
+   sour_num = rp0;
+   sour_x = point_x[sour_num];
+   sour_y = point_y[sour_num];
+   t_pop = stack.pop();
+   tar_num = stack.pop();
+   tar_x = point_x[tar_num];
+   tar_y = point_y[tar_num];
+   if ( t0 == "1") i_color = "url(#redtri)";
+   else {
+    i_color = "url(#greytri)";
+    t_opt = ",nmd";
+   }
+// вычисляем положение надписи о CV
+   mid_x = - (sour_x - tar_x) / 2 + sour_x + 20
+   mid_y = - (sour_y - tar_y) / 2 + sour_y - 20
+
+   if ( agent == 0) {
+    instruct = "   <isvg:line x1=\"" + sour_x + "\" y1 =\"" + sour_y + "\" x2=\"" + tar_x + "\" y2=\"" + tar_y + "\"\n   stroke=\"red\" marker-end=\"" + i_color + "\" stroke-width=\"12\" stroke-linecap=\"round\" />\n" + "   <isvg:text x=\"" + mid_x + "\" y=\"" + mid_y +"\" font-family=\"Arial\" font-size=\"50\" fill=\"lightslategrey\" >" + t_pop + "</isvg:text>\n";
+   }
+   else {
+    ax1 = document.createElementNS(svgns, "line")
+    ax1.setAttribute("x1", sour_x)
+    ax1.setAttribute("y1", sour_y)
+    ax1.setAttribute("x2", tar_x)
+    ax1.setAttribute("y2", tar_y)
+    ax1.setAttribute("stroke", "red")
+    ax1.setAttribute("stroke-width", "12")
+    ax1.setAttribute("stroke-linecap", "round")
+    ax1.setAttribute("marker-end", i_color)
+
+    ax2 = document.createElementNS(svgns, "text")
+    ax2.setAttribute("x", mid_x)
+    ax2.setAttribute("y", mid_y)
+    ax2.setAttribute("font-family", "Arial")
+    ax2.setAttribute("font-size", "45")
+    ax2.setAttribute("fill", "lightslategrey")
+    t10 = document.createTextNode(t_pop)
+    ax2.appendChild(t10)
+   }
+
+   if ( free_vector == "1" && proj_vector == "1" && output == "0" || free_vector == "0" && proj_vector == "0" && output == "1" || free_vector != "0" && free_vector != "1" && output == "2" || proj_vector != "0" && proj_vector != "1" && output == "2") {
+    if ( agent == 1) {
+     g_trans.appendChild(ax1)
+     g_trans.appendChild(ax2)
+    }
+    else new_instr += instruct
+   }
+   rp1 = rp0; rp2 = tar_num;
+   if ( t1 == "1") rp0 = tar_num;
+  }
+// подравнять (chocolate line)
+  if ( t == "ALIGNRP") {
+   for ( q = 1; q <= loop; q++) {
+    sour_num = rp0;
+    sour_x = point_x[sour_num];
+    sour_y = point_y[sour_num];
+    tar_num = stack.pop();
+    tar_x = point_x[tar_num];
+    tar_y = point_y[tar_num];
+
+    q_x = Math.abs(sour_x - tar_x)
+    q_y = Math.abs(sour_y - tar_y)
+    mid_x = sour_x - (sour_x - tar_x) / 2
+    mid_y = sour_y - (sour_y - tar_y) / 2
+
+    if ( q_y > 400 || q_x > 400 ) {
+     q_k = 1
+     if ( (tar_num + sour_num) % 2 == 0) q_k = - 1
+     mid_x += Math.round(q_y/18) * q_k
+     mid_y -= Math.round(q_x/18) * q_k
+    }
+
+    if ( agent == 0) {
+     instruct = "   <isvg:path fill=\"none\" stroke=\"chocolate\" stroke-width=\"12\" stroke-linecap=\"round\" marker-end=\"url(#chocolatetri)\" d=\"M" + sour_x + "," + sour_y + " Q" + mid_x + "," + mid_y + " " + tar_x + "," + tar_y + "\" />\n"
+    }
+    else {
+     ax1 = document.createElementNS(svgns, "line")
+     ax1.setAttribute("x1", sour_x)
+     ax1.setAttribute("y1", sour_y)
+     ax1.setAttribute("x2", tar_x)
+     ax1.setAttribute("y2", tar_y)
+     ax1.setAttribute("stroke", "chocolate")
+     ax1.setAttribute("stroke-width", "12")
+     ax1.setAttribute("stroke-linecap", "round")
+     ax1.setAttribute("marker-end", "url(#chocolatetri)")
+    }
+
+    if ( free_vector == "1" && proj_vector == "1" && output == "0" || free_vector == "0" && proj_vector == "0" && output == "1" || free_vector != "0" && free_vector != "1" && output == "2" || proj_vector != "0" && proj_vector != "1" && output == "2") {
+     if ( agent == 1) g_trans.appendChild(ax1)
+     else new_instr += instruct
+    }
+   }
+   loop = 1
+  }
+//
+  if ( t == "ISECT") {
+   t_pop = stack.pop();
+   t_pop = stack.pop();
+   t_pop = stack.pop();
+   t_pop = stack.pop();
+   t_pop = stack.pop();
+  }
+//
+  if ( t == "ALIGNPTS") {
+   t_pop = stack.pop();
+   t_pop = stack.pop();
+  }
+// пропорция (феолетовый в крапинку)
+  if ( t == "IP") {
+   for ( q = 1; q <= loop; q++) {
+    sour_num = rp1;
+    sour_x = point_x[sour_num];
+    sour_y = point_y[sour_num];
+    sour_num1 = rp2;
+    sour_x1 = point_x[sour_num1];
+    sour_y1 = point_y[sour_num1];
+    tar_num = stack.pop();
+    tar_x = point_x[tar_num];
+    tar_y = point_y[tar_num];
+
+    if ( agent == 0) {
+     instruct = "    <isvg:line x1=\"" + sour_x + "\" y1 =\"" + sour_y + "\" x2=\"" + tar_x + "\" y2=\"" + tar_y + "\"\n marker-end=\"url(#darkmagentatri)\" stroke=\"darkmagenta\" stroke-width=\"10\" stroke-linecap=\"round\" />\n   <isvg:line x1=\"" + sour_x1 + "\" y1 =\"" + sour_y1 + "\" x2=\"" + tar_x + "\" y2=\"" + tar_y + "\"\n    marker-end=\"url(#darkmagentatri)\" stroke=\"darkmagenta\" stroke-width=\"10\" stroke-linecap=\"round\" />\n";
+    }
+    else {
+     ax1 = document.createElementNS(svgns, "line")
+     ax1.setAttribute("x1", sour_x)
+     ax1.setAttribute("y1", sour_y)
+     ax1.setAttribute("x2", tar_x)
+     ax1.setAttribute("y2", tar_y)
+     ax1.setAttribute("stroke", "darkmagenta")
+     ax1.setAttribute("stroke-width", "10")
+     ax1.setAttribute("stroke-linecap", "round")
+     ax1.setAttribute("marker-end", "url(#darkmagentatri)")
+
+     ax2 = document.createElementNS(svgns, "line")
+     ax2.setAttribute("x1", sour_x1)
+     ax2.setAttribute("y1", sour_y1)
+     ax2.setAttribute("x2", tar_x)
+     ax2.setAttribute("y2", tar_y)
+     ax2.setAttribute("stroke", "darkmagenta")
+     ax2.setAttribute("stroke-width", "10")
+     ax2.setAttribute("stroke-linecap", "round")
+     ax2.setAttribute("marker-end", "url(#darkmagentatri)")
+    }
+
+    if ( free_vector == "1" && proj_vector == "1" && output == "0" || free_vector == "0" && proj_vector == "0" && output == "1" || free_vector != "0" && free_vector != "1" && output == "2" || proj_vector != "0" && proj_vector != "1" && output == "2") {
+     if ( agent == 1) {
+      g_trans.appendChild(ax1)
+      g_trans.appendChild(ax2)
+     }
+     else new_instr += instruct
+    }
+   }
+   loop = 1
+  }
+//
+  if ( t == "UTP") t_pop = stack.pop()
+
+//
+// конец цветных линий
+//
+// deltas
+  if ( t == "DELTAP1" || t == "DELTAP2" || t == "DELTAP3" || t == "DELTAC1" || t == "DELTAC2" || t == "DELTAC3" ) {
+   delta = stack.pop() * 2;
+   for ( q = 1; q <= delta; q++) t_pop = stack.pop();
+  }
+// stack
+  if ( t == "DUP") {
+   t_pop = stack.pop();
+   t_push = stack.push(t_pop,t_pop);
+  }
+  if ( t == "POP") t_pop = stack.pop();
+  if ( t == "CLEAR") stack.length = 0;
+
+  if ( t == "SWAP") {
+   t_pop1 = stack.pop();
+   t_pop = stack.pop();
+   t_push = stack.push(t_pop1,t_pop);
+  }
+  if ( t == "DEPTH") {
+   depth = stack.length;
+   t_push = stack.push(depth);
+  }
+  if ( t == "CINDEX") {
+   t_pop = stack.pop();
+   top_num = stack.length - t_pop
+   cindex = stack[top_num]
+   t_push = stack.push(cindex);
+  }
+  if ( t == "MINDEX") {
+   t_pop = stack.pop()
+   top_num = stack.length - t_pop
+   mindex = stack.splice(top_num,1);
+   t_push = stack.push(mindex);
+  }
+  if ( t == "ROLL") {
+   t_pop2 = stack.pop();
+   t_pop1 = stack.pop();
+   t_pop = stack.pop();
+   t_push = stack.push(t_pop1,t_pop2,t_pop);
+  }
+// логика
+  if ( t == "LT" ) {
+   t_pop = stack.pop();
+   t_pop1 = stack.pop();
+   if ( t_pop1 < t_pop) t_push=stack.push(1);
+   else   t_push = stack.push(0);
+  }
+  if ( t == "LTEQ" ) {
+   t_pop = stack.pop();
+   t_pop1 = stack.pop();
+   if ( t_pop1 <= t_pop) t_push = stack.push(1);
+   else t_push = stack.push(0);
+  }
+  if ( t == "GT" ) {
+   t_pop = stack.pop();
+   t_pop1 = stack.pop();
+   if ( t_pop1 > t_pop) t_push=stack.push(1);
+   else   t_push = stack.push(0);
+  }
+  if ( t == "GTEQ" ) {
+   t_pop = stack.pop();
+   t_pop1 = stack.pop();
+   if ( t_pop1 >= t_pop) t_push=stack.push(1);
+   else   t_push = stack.push(0);
+  }
+  if ( t == "EQ" ) {
+   t_pop = stack.pop();
+   t_pop1 = stack.pop();
+   if ( t_pop1 == t_pop) t_push=stack.push(1);
+   else   t_push = stack.push(0);
+  }
+  if ( t == "NEQ" ) {
+   t_pop = stack.pop();
+   t_pop1 = stack.pop();
+   if ( t_pop1 != t_pop) t_push=stack.push(1);
+   else   t_push = stack.push(0);
+  }
+  if ( t == "ODD" ) { // только простое округлЁние
+   t_pop = Math.round(stack.pop()) 
+   if ( t_pop1 % 2 != 0 ) t_push=stack.push(1);
+   else   t_push = stack.push(0);
+  }
+  if ( t == "EVEN" ) {
+   t_pop = Math.round(stack.pop())
+   if ( t_pop1 % 2 == 0 ) t_push=stack.push(1);
+   else   t_push = stack.push(0);
+  }
+  if ( t == "AND" ) {
+   t_pop = stack.pop();
+   t_pop1 = stack.pop();
+   if ( t_pop1 == 1 && t_pop == 1) t_push=stack.push(1);
+   else   t_push = stack.push(0);
+  }
+  if ( t == "OR" ) {
+   t_pop = stack.pop();
+   t_pop1 = stack.pop();
+   if ( t_pop1 == 0 && t_pop == 0) t_push=stack.push(0);
+   else   t_push = stack.push(1);
+  }
+  if ( t == "NOT" ) {
+   t_pop = stack.pop();
+   if ( t_pop == 0 ) t_push=stack.push(1);
+   else   t_push = stack.push(0);
+  }
+// jumping
+  if ( t == "JMPR" ) {
+   jmp_counter = stack.pop();
+   go = 0;
+  }
+  if ( t == "JROT" ) {
+   t_pop = stack.pop();
+   t_pop1 = stack.pop();
+   if ( t_pop == 1 ) jmp_counter = t_pop1;
+  }
+  if ( t == "JROF" ) {
+   t_pop = stack.pop();
+   t_pop1 = stack.pop();
+   if ( t_pop == 0 ) jmp_counter = t_pop1;
+  }
+// math
+  if ( t == "ADD" ) {
+   t_pop1 = stack.pop();
+   t_pop = stack.pop();
+   t_push = stack.push (t_pop1 + t_pop);
+  }
+  if ( t == "SUB" ) {
+   t_pop1 = stack.pop();
+   t_pop = stack.pop();
+   t_push = stack.push(t_pop - t_pop1);
+  }
+  if ( t == "DIV" ) {
+   t_pop1 = stack.pop();
+   t_pop = stack.pop();
+   t_push = stack.push(Math.round(t_pop / t_pop1));
+  }
+  if ( t == "MUL" ) {
+   t_pop1 = stack.pop();
+   t_pop = stack.pop();
+   t_push = stack.push(t_pop1 * t_pop);
+  }
+  if ( t == "ABS" ) {
+   t_pop = stack.pop();
+   t_pop1 = Math.abs (t_pop);
+   t_push = stack.push (t_pop1);
+  }
+  if ( t == "NEG" ) {
+   t_pop = - stack.pop();
+   t_push = stack.push (t_pop);
+  }
+  if ( t == "FLOOR" ) {
+   t_pop = stack.pop();
+   t_pop1 = Math.floor (t_pop);
+   t_push = stack.push (t_pop1);
+  }
+  if ( t == "CEILING" ) {
+   t_pop = stack.pop();
+   t_pop1 = Math.ceil (t_pop);
+   t_push = stack.push (t_pop1);
+  }
+  if ( t == "MAX" ) {
+   t_pop1 = stack.pop();
+   t_pop = stack.pop();
+   if ( t_pop1 > t_pop) t_push = stack.push (t_pop1);
+   if ( t_pop1 < t_pop) t_push = stack.push (t_pop);
+  }
+  if ( t == "MIN" ) {
+   t_pop1 = stack.pop();
+   t_pop = stack.pop();   
+   if ( t_pop1 < t_pop) t_push = stack.push (t_pop1);
+   if ( t_pop1 > t_pop) t_push = stack.push (t_pop);
+  }
+// call
+  if ( t == "CALL") {
+   t_pop = stack.pop();
+   glyph_begin = glyph_array.slice (0, w+1);
+   glyph_end = glyph_array.slice (w+1);
+   call_begin = fdef_begin[t_pop];
+   call_end = fdef_end[t_pop];
+   glyph_mid = fpgm_array.slice (call_begin, call_end);
+   glyph_begin = glyph_begin.concat (glyph_mid);
+   glyph_array = glyph_begin.concat (glyph_end);
+  }
+  if ( t == "LOOPCALL") {
+   t_pop = stack.pop();
+   loop1 = stack.pop();
+   glyph_begin = glyph_array.slice (0, w+1);
+   glyph_end = glyph_array.slice (w+1);
+   call_begin = fdef_begin[t_pop];
+   call_end = fdef_end[t_pop];
+   glyph_mid = fpgm_array.slice (call_begin, call_end);
+   for ( q = 1; q <= loop1; q++ ) {
+    glyph_mid = glyph_mid.concat (glyph_mid);
+   }
+   loop1 = 0;
+   glyph_begin = glyph_begin.concat (glyph_mid);
+   glyph_array = glyph_begin.concat (glyph_end);
+  }
+ }
+}
+}
+
+// compo names
+if ( compo_names != "" && agent == 1) {
+ ax1 = document.createElementNS(svgns, "text")
+ ax1.setAttribute("x", svg_xmin+50)
+ ax1.setAttribute("y", svg_ymin+50)
+ ax1.setAttribute("font-family", "Arial")
+ ax1.setAttribute("font-size", "50")
+ ax1.setAttribute("fill", "blue")
+ t10 = document.createTextNode(compo_names)
+ ax1.appendChild(t10)
+ g_trans.appendChild(ax1)
+}
+
+if ( agent == 0) {
+
+ svgDefs = "<!-- Markers -->\n <isvg:defs>\n<isvg:marker id=\"redtri\" refX=\"6\" refY=\"2\"\n markerUnits=\"strokeWidth\" markerWidth=\"7\" markerHeight=\"6\"\n orient=\"auto\"> <isvg:path stroke=\"red\" stroke-linecap=\"round\"\n fill=\"red\" stroke-width=\"0.9\" d=\"M0,1 L4,2 L0,3 z\" /> </isvg:marker>\n <isvg:marker id=\"greytri\" refX=\"6\" refY=\"2\"\n markerUnits=\"strokeWidth\" markerWidth=\"7\" markerHeight=\"6\"\n orient=\"auto\"> <isvg:path stroke=\"grey\" stroke-linecap=\"round\"\n fill=\"grey\" stroke-width=\"0.9\" d=\"M0,1 L4,2 L0,3 z\" /> </isvg:marker>\n <isvg:marker id=\"bluetri\" refX=\"6\" refY=\"2\"\n markerUnits=\"strokeWidth\" markerWidth=\"7\" markerHeight=\"6\"\n orient=\"auto\"> <isvg:path stroke=\"blue\" stroke-linecap=\"round\"\n fill=\"blue\" stroke-width=\"0.9\" d=\"M0,1 L4,2 L0,3 z\" /> </isvg:marker>\n <isvg:marker id=\"greentri\" refX=\"6\" refY=\"2\"\n markerUnits=\"strokeWidth\" markerWidth=\"7\" markerHeight=\"6\"\n orient=\"auto\"> <isvg:path stroke=\"green\" stroke-linecap=\"round\"\n fill=\"green\" stroke-width=\"0.9\" d=\"M0,1 L4,2 L0,3 z\" /> </isvg:marker>\n <isvg:marker id=\"darkmagentatri\" refX=\"6\" refY=\"2\"\n markerUnits=\"strokeWidth\" markerWidth=\"7\" markerHeight=\"6\"\n orient=\"auto\"> <isvg:path stroke=\"darkmagenta\" stroke-linecap=\"round\"\n fill=\"darkmagenta\" stroke-width=\"0.9\" d=\"M0,1 L4,2 L0,3 z\" /> </isvg:marker>\n <isvg:marker id=\"chocolatetri\" refX=\"6\" refY=\"2\"\n markerUnits=\"strokeWidth\" markerWidth=\"7\" markerHeight=\"6\"\n orient=\"auto\"> <isvg:path stroke=\"chocolate\" stroke-linecap=\"round\"\n fill=\"chocolate\" stroke-width=\"0.9\" d=\"M0,1 L4,2 L0,3 z\" /> </isvg:marker>\n </isvg:defs>\n"
+
+ Inline1 = "<html xmlns:isvg=\"http://www.w3.org/2000/svg\">\n<object id=\"AdobeSVG\" CLASSID=\"clsid:78156a80-c6a1-4bbf-8e6a-3cd390eeb4e2\"></object>\n<?import namespace=\"isvg\" implementation=\"#AdobeSVG\"?>\n<head><title>" + " Glyph \'" + glyph_name + "\' " + dir + "</title></head>\n<body bgcolor=\"#dddddd\" onkeydown=\"parent.r2.keys(event.keyCode)\">\n <isvg:svg id=\"sq\" width=\"" + win_width + "\" height=\""+win_height+"\" viewBox=\"0 0 " + svg_width + " " + svg_height + "\">\n <isvg:g transform=\"translate(" + coord_x + "," + coord_y + ")\">\n <isvg:rect x=\"" + box_xmin + "\" y=\"" + box_ymin + "\" width=\"" + box_width + "\" height=\"" + box_height + "\" fill=\"seashell\" />\n" + svgDefs + "<!-- Coordinate axises -->\n <isvg:line x1=\"" + box_xmin + "\" y1=\"0\" x2=\"" + box_xmax + "\" y2=\"0\" stroke=\"darkgrey\" stroke-width=\"10\" shape-rendering=\"crispEdges\" />\n <isvg:line x1=\"0\" y1=\"" + box_ymax + "\" x2=\"0\" y2=\"" + box_ymin +"\" stroke=\"darkgrey\" stroke-width=\"10\" shape-rendering=\"crispEdges\" />\n <isvg:line x1=\"" + aw + "\" y1=\"" + box_ymax + "\" x2=\"" + aw + "\" y2=\"" + box_ymin +"\" stroke=\"darkgrey\" stroke-width=\"6\" shape-rendering=\"crispEdges\" />\n" + contours
+
+ Inline2 = ""
+ if ( output == "0" && new_instr != "") 
+  Inline2 = "<!-- X instructions -->\n" + new_instr
+ if ( output == "1" && new_instr != "") 
+  Inline2 = "<!-- Y instructions -->\n" + new_instr
+ if ( output == "2" && new_instr != "") 
+  Inline2 = "<!-- Diag. instructions -->\n" + new_instr
+ if ( output == "2" && new_instr == "") Inline2 = "no"
+
+ if ( compo_names != "") 
+  compo_names = "<isvg:text x=\"" + (svg_xmin+50) + "\" y=\"" + (svg_ymin+50) + "\" font-family=\"Arial\" font-size=\"50\" fill=\"blue\" >" + compo_names + "</isvg:text>\n"
+
+ if ( Inline2 != "no" ) {
+  Inline = Inline1 + Inline2 + compo_names +"</isvg:g></isvg:svg></body></html>"
+  parent.r1.document.write(Inline)
+  parent.r1.document.close()
+  parent.document.title = " Glyph \'" + glyph_name + "\' " + dir
+ }
+}
+
+}
+
+
+//-->
+</script>
+
+
+</head>
+<body bgcolor="#ffcccc" style="margin:10px" topmargin="25" onload="agent_sw()" onkeydown="if (agent==0) keys(event.keyCode)"><nobr>
+
+<form name="form1">
+<p align="left"><font size="3">&nbsp;&nbsp;&nbsp;
+<input type="text" size="10" value=".ttx" name="file_name">
+&nbsp;&nbsp;
+<input type="button" value="Load" onClick="prs()">
+&nbsp;&nbsp;&nbsp;
+<select name="glname" onchange="refresh(6)">
+<option value="0">
+&nbsp;&nbsp;&nbsp;&nbsp;
+</select>
+&nbsp;&nbsp;&nbsp;&nbsp;
+<input type="button" value="&nbsp;&nbsp;<<&nbsp;&nbsp;&nbsp;" onClick="refresh(0)">
+&nbsp;&nbsp;&nbsp;
+<input type="button" value="&nbsp;&nbsp;&nbsp;>>&nbsp;&nbsp;" onClick="refresh(1)">
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+<input type="button" value=" X / Y " onClick="refresh(4)">
+&nbsp;&nbsp;&nbsp;&nbsp;
+<input type="button" value="&nbsp;+&nbsp;" onClick="refresh(2)">
+&nbsp;&nbsp;
+<input type="button" value="-" onClick="refresh(3)">
+&nbsp;&nbsp;&nbsp;
+<input type="button" value="Dg" onClick="refresh(5)">
+
+</form1>
+
+</body></html>

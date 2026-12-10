@@ -1,0 +1,25 @@
+<html>
+<head>
+  <title>RTV help</title>
+</head>
+<body bgcolor=#ccccff><nobr>
+<center><font face="Comic Sans MS" size="6"><b>RTV<br></font></b></font></center><br>
+      <font size=2>"Rainbow TTX Viewer" &#151; Javascript page, which shows truetype glyph and instructions in colorfull SVG file,<br> taken from TTX assembler/disassembler xml-output file. You need TTX program, IE 5+ and Adobe SVG viewer 3.<br>Also working in Opera 9 and FireFox 2.
+      <br>
+      </font>
+      <font size="3"><center><b>Step-by-step use:</b><br>
+      </center>
+1.&nbsp; Disassemble font you want to see with TTX program.<br>
+2.&nbsp; Put ttx-file in same directory where you put rtv.hta, run it.<br>
+&nbsp;&nbsp;&nbsp;&nbsp; Type name of ttx-file in input box below.&nbsp;&nbsp; Press "Load" button.<br>
+3.&nbsp; Press "View X" or "View Y" or "Diagonal".
+Shortcuts (only IE): "+" or "-" on numeric keypad to zoom in or out;<br>
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;&nbsp; &nbsp;&nbsp; "[" or "]" to view previous or next char; "spacebar" to switch between X and Y directions.<br>
+      <br>
+      <div align=center><b>Color map of instructions:</b><br>
+      </div>
+      <font color=red>MIAP • red circle (with cv#);<font color=blue>
+ MDAP • blue circle,<font color=slateblue> if round state differs from RTG • slateblue circle;<br>
+      <font color=green> SHPIX • green circle; <font color=red> MIRP –&gt; red line (with cv#), if min distance not kept –&gt; grey cap;<font color=blue> MDRP –&gt; blue line,<br>
+if min distance not kept –&gt; grey cap;<font color=green> SHIFT –&gt; green line; <font color=brown> ALIGNRP –&gt; brown line;<font color=darkmagenta> IP –&gt; darkmagenta lines.<br><br>
+      <font size="2" color=black>Limitations: all "if" instructions and following (untill "endif" or "else") are dropped; zones are not distinguished;<br>"prep" table not taken.</font></body></html> 

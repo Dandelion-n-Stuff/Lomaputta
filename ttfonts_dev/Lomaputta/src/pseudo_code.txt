@@ -1,0 +1,54 @@
+MDAP[rnd]      45
+MDRP[rp0,min,white]      31
+SROUND 70
+MIRP[rp0,min,white]      tstemw 29
+MDAP[rnd]      29
+MIRP[min,black]      tstemw 31
+SRP0                31
+MDRP[rp0,min,white]      1
+MIRP[min,white]      tstemw 27
+SRP1        44              #s1
+SRP2        27              #s2
+IP        1
+SROUND 71
+MDAP[rnd]      1
+RTG
+ALIGNRP 8
+MIRP[min,black]      tstemw 27
+SHP[rp2] 19
+SRP0                1
+SROUND 70
+MDRP[rp0,rnd,grey]      14
+RTG
+SROUND 2
+MIRP[min,rnd,black]      headstem 35
+SROUND 5
+MIRP[min,rnd,black]      headstemplushole 41
+f_deltap 41 18+4  41 19-2  41 20-2  41 21+2  41 24-4  41 28-4  41 29-4  41 30-4  41 32+4  41 33-4  41 34-4  41 38-8
+RTG
+SRP0                1
+MDRP[rnd,grey]      24
+IP        5
+IUP[x]
+#
+#
+SVTCA[y-axis]
+MDAP[rnd]           1
+MIRP[min,black]      tstemt 28
+SROUND 74
+MIRP[rnd,grey]      tvheight 31
+RTG
+MIRP[rp0,rnd,grey]      tvheight_shoot 11
+SROUND 2
+MIRP[min,rnd,black]      headstem 38
+SROUND 69
+MIRP[rp0,rnd,grey]      headdia 17
+IP        19
+SROUND 2
+MIRP[min,rnd,black]      headstem 32
+RTG
+MDRP[rp0,min,rnd,grey]      23
+MIRP[min,black]      tstemt 24
+IP        5
+IUP[y]
+#
